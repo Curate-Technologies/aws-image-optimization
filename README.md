@@ -47,14 +47,17 @@ The stack can be deployed with the following parameters.
 
 ## Diffing and deploying to production (Curate)
 
-This repo defines two stacks, each pinned to a different AWS account in `bin/image-optimization.ts`:
+This repo defines three stacks, each pinned to one AWS account in `bin/image-optimization.ts`:
 
 | Stack | Account | Profile (local convention) |
 | --- | --- | --- |
 | `ImgTransformationStack` | `516314153244` | `grant-iam` |
 | `FrontendAssetStack` | `230194004232` | `curate-admin` |
+| `ReportExportStack` | `230194004232` | `curate-admin` |
 
 Because each stack pins `env.account`, `cdk` will refuse to deploy if the active profile points at the wrong account — so a `--profile` mismatch fails fast instead of silently deploying to the wrong place.
+
+`FrontendAssetStack` and `ReportExportStack` need no context flags: run `npx cdk diff <stack> --profile curate-admin`, then `npx cdk deploy <stack> --profile curate-admin`. Always name the stack, so that only that one is deployed.
 
 For `ImgTransformationStack`, the `S3_IMAGE_BUCKET_NAME` context flag is also required — without it, the stack falls through to creating a sample bucket instead of using `divvy-dev2`.
 
