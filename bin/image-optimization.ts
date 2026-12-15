@@ -5,9 +5,8 @@ import { ImageOptimizationStack } from '../lib/image-optimization-stack';
 import { FrontendAssetStack } from '../lib/frontend-asset-stack';
 import { ReportExportStack } from '../lib/report-export-stack';
 
-// Each stack belongs to one AWS account. Pinning env.account makes CDK
-// refuse to deploy if the active profile points at the wrong account, which
-// removes the "deployed to wrong account" footgun.
+// Each stack pins env.account, so CDK refuses to deploy when the active profile is for another
+// account.
 const REGION = 'us-west-1';
 
 const app = new cdk.App();

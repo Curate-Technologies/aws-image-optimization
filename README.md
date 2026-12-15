@@ -57,7 +57,7 @@ This repo defines three stacks, each pinned to one AWS account in `bin/image-opt
 
 Because each stack pins `env.account`, `cdk` will refuse to deploy if the active profile points at the wrong account — so a `--profile` mismatch fails fast instead of silently deploying to the wrong place.
 
-`FrontendAssetStack` and `ReportExportStack` need no context flags: run `npx cdk diff <stack> --profile curate-admin`, then `npx cdk deploy <stack> --profile curate-admin`. Always name the stack, so that only that one is deployed.
+`FrontendAssetStack` and `ReportExportStack` need no context flags: run `npx cdk diff <stack> --profile curate-admin`, then `npx cdk deploy <stack> --profile curate-admin`. Name the stack every time, because each profile reaches only one account.
 
 For `ImgTransformationStack`, the `S3_IMAGE_BUCKET_NAME` context flag is also required — without it, the stack falls through to creating a sample bucket instead of using `divvy-dev2`.
 

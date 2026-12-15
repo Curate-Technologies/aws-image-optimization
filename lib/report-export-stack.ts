@@ -1,6 +1,6 @@
 // Private storage for the CSV files admins export from saved AI charts. The files can hold
-// customer data, so nothing here is public, nothing sits behind a CDN, and every file expires
-// after a day. Admins download through short-lived links that the backend
+// customer data, so nothing here is public, nothing sits behind a CDN, and S3 deletes every file
+// one to two days after it was written. Admins download through short-lived links that the backend
 // issues after checking their access.
 
 import {
@@ -35,12 +35,13 @@ export class ReportExportStack extends Stack {
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       encryption: s3.BucketEncryption.S3_MANAGED,
       enforceSSL: true,
+      objectOwnership: s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
       lifecycleRules: [
         { id: 'expire-access-logs', expiration: Duration.days(ACCESS_LOG_LIFETIME_DAYS) },
       ],
     });
 
-    // Versioning stays off: an old version would outlive the expiry rule.
+    // Keep versioning off: the expiry rule does not delete old versions.
     const exportBucket = new s3.Bucket(this, 'report-exports', {
       bucketName: `curate-report-exports-${this.account}`,
       removalPolicy: RemovalPolicy.RETAIN,
@@ -53,7 +54,7 @@ export class ReportExportStack extends Stack {
         {
           id: 'expire-report-exports',
           expiration: Duration.days(EXPORT_LIFETIME_DAYS),
-          // A worker that dies mid-upload leaves parts that object expiry does not cover.
+          // Object expiry skips unfinished multipart uploads.
           abortIncompleteMultipartUploadAfter: Duration.days(EXPORT_LIFETIME_DAYS),
         },
       ],
@@ -73,8 +74,8 @@ export class ReportExportStack extends Stack {
         })
       );
 
-      // Also refuses everyone else in the account, admins and the shared backend key included,
-      // whatever their own policies allow.
+      // Only report-export-<environment> may read or write files in its folder, whatever other
+      // policies allow.
       exportBucket.addToResourcePolicy(
         new iam.PolicyStatement({
           sid: `OnlyExportUserIn${environment === 'prod' ? 'Prod' : 'Dev'}`,
@@ -89,8 +90,8 @@ export class ReportExportStack extends Stack {
       return user;
     });
 
-    // No access key is created here, because its secret would end up in the CloudFormation
-    // outputs. The rotation workflow creates the keys and writes them straight to Heroku.
+    // The rotation workflow creates these users' access keys and writes them to Heroku. CDK
+    // creates none.
     iam.Role.fromRoleName(this, 'key-rotator', KEY_ROTATOR_ROLE_NAME).addToPrincipalPolicy(
       new iam.PolicyStatement({
         sid: 'RotateReportExportKeys',
